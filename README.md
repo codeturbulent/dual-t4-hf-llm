@@ -9,11 +9,13 @@ Run Hugging Face Large Language Models across **2x NVIDIA T4 GPUs (16GB x 2 = 32
 ```text
 dual-t4-hf-llm/
 ├── notebooks/
-│   ├── 01_vllm_dual_t4_server.ipynb           # Recommended: vLLM tensor-parallel server (2x T4)
-│   └── 02_transformers_fallback_server.ipynb  # Fallback: Transformers + Accelerate + 4-bit FastAPI
+│   ├── dual_t4_llm_final.ipynb                # All-in-one: vLLM + Transformers fallback + Serveo/Cloudflare
+│   ├── 01_vllm_dual_t4_server.ipynb           # Dedicated vLLM tensor-parallel server (2x T4)
+│   └── 02_transformers_fallback_server.ipynb  # Dedicated Transformers + Accelerate + 4-bit FastAPI
 ├── client/
 │   ├── llm_client.py                          # Zero-dependency OpenAI-compatible Python client
 │   ├── chat.py                                # Interactive & one-shot CLI for your local PC
+│   ├── local_proxy.py                         # Local HTTP bridge (127.0.0.1:8081) for OpenCode/Bun
 │   └── openai_sdk_example.py                  # Optional example using the official `openai` package
 ├── tests/
 │   └── test_client.py                         # Unit tests using a local mock server
@@ -27,10 +29,10 @@ dual-t4-hf-llm/
 ## Part 1: Run the Model on Your 2x NVIDIA T4 Jupyter Notebook
 
 ### 1. Pick the Right Notebook
-- **Recommended:** [`notebooks/01_vllm_dual_t4_server.ipynb`](notebooks/01_vllm_dual_t4_server.ipynb)  
-  Uses **vLLM** with `--tensor-parallel-size 2` and `--dtype half` (`float16`, required because NVIDIA T4 Turing `sm_75` does not support `bfloat16`). Fastest throughput and continuous batching.
-- **Fallback:** [`notebooks/02_transformers_fallback_server.ipynb`](notebooks/02_transformers_fallback_server.ipynb)  
-  Uses Hugging Face `transformers` + `accelerate` (`device_map="auto"`) + optional 4-bit `bitsandbytes` + `FastAPI`. Use this if `vllm` has CUDA wheel conflicts in your notebook environment or for brand-new models.
+- **All-in-One Final Notebook (Recommended):** [`notebooks/dual_t4_llm_final.ipynb`](notebooks/dual_t4_llm_final.ipynb)  
+  Combines **vLLM** (`tensor_parallel_size=2`, `dtype=half`, OpenCode tool-calling, `MAX_MODEL_LEN=8192`), automatic **Transformers 4-bit fallback**, Kaggle disk/Xet safeguards, and **Serveo** tunnel (plus optional Cloudflare Named Tunnel / Pinggy).
+- **Dedicated vLLM:** [`notebooks/01_vllm_dual_t4_server.ipynb`](notebooks/01_vllm_dual_t4_server.ipynb)
+- **Dedicated Transformers Fallback:** [`notebooks/02_transformers_fallback_server.ipynb`](notebooks/02_transformers_fallback_server.ipynb)
 
 ### 2. Upload & Configure the Notebook
 1. Upload `notebooks/01_vllm_dual_t4_server.ipynb` to **Kaggle** (or your dual-T4 JupyterLab server).
