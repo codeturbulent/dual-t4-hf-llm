@@ -124,6 +124,16 @@ curl -s "https://random-words-here.trycloudflare.com/v1/chat/completions" \
   -d '{"model": "Qwen/Qwen2.5-7B-Instruct", "messages": [{"role": "user", "content": "Hello!"}]}'
 ```
 
+### Option D: Use with OpenCode (Local HTTP Bridge)
+
+If OpenCode (Bun) hits `EPROTO` TLS errors directly against a tunnel URL, run the included stdlib local HTTP proxy:
+
+```bash
+python3 client/local_proxy.py --port 8081
+```
+
+Then point OpenCode's `baseURL` in `~/.config/opencode/opencode.json` to `http://127.0.0.1:8081/v1`.
+
 ---
 
 ## Running Local Tests

@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 from client.chat import main as chat_main
 from client.llm_client import LLMClientError, RemoteLLMClient, load_dotenv, normalize_base_url
+from client.local_proxy import ProxyConfig, make_handler
 
 EXPECTED_KEY = "sk-test-secret"
 MOCK_MODEL = "Qwen/Qwen2.5-7B-Instruct"
@@ -160,6 +161,22 @@ class RemoteLLMClientTests(unittest.TestCase):
                     check_code = chat_main(["--env-file", str(env_file), "--check"])
                 self.assertEqual(check_code, 0)
                 self.assertIn(MOCK_MODEL, stdout_check.getvalue())
+
+    def test_local_proxy_forwards_non_streaming_and_streaming(self) -> None:
+        cfg = ProxyConfig(self.base_url, EXPECTED_KEY)
+        proxy = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(cfg))
+        proxy_port = proxy.server_address[1]
+        proxy_thread = threading.Thread(target=proxy.serve_forever, daemon=True)
+        proxy_thread.start()
+        try:
+            client = RemoteLLMClient(f"http://127.0.0.1:{proxy_port}/v1", api_key="")
+            self.assertEqual(client.list_models(), [MOCK_MODEL])
+            self.assertEqual(client.chat([{"role": "user", "content": "via-proxy"}]), "Echo: via-proxy")
+            chunks = list(client.stream_chat([{"role": "user", "content": "stream-proxy"}]))
+            self.assertEqual("".join(chunks), "Hello from T4: stream-proxy")
+        finally:
+            proxy.shutdown()
+            proxy.server_close()
 
 
 if __name__ == "__main__":
