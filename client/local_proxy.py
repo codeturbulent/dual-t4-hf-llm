@@ -82,6 +82,7 @@ def make_handler(config: ProxyConfig) -> type[BaseHTTPRequestHandler]:
             else:
                 conn = http.client.HTTPConnection(config.host, config.port, timeout=config.timeout)
 
+            headers_sent = False
             try:
                 conn.request(self.command, target_path, body=body, headers=req_headers)
                 resp = conn.getresponse()
@@ -98,6 +99,7 @@ def make_handler(config: ProxyConfig) -> type[BaseHTTPRequestHandler]:
 
                 if is_stream or upstream_len is None:
                     self.send_header("Transfer-Encoding", "chunked")
+                    headers_sent = True
                     self.end_headers()
                     while True:
                         chunk = resp.read1(4096) if hasattr(resp, "read1") else resp.read(1024)
@@ -110,21 +112,25 @@ def make_handler(config: ProxyConfig) -> type[BaseHTTPRequestHandler]:
                 else:
                     payload = resp.read()
                     self.send_header("Content-Length", str(len(payload)))
+                    headers_sent = True
                     self.end_headers()
                     if payload:
                         self.wfile.write(payload)
                         self.wfile.flush()
             except Exception as exc:
-                err_body = json.dumps({"error": {"message": f"Proxy error: {exc}"}}).encode("utf-8")
-                try:
-                    self.send_response(502)
-                    self.send_header("Content-Type", "application/json")
-                    self.send_header("Content-Length", str(len(err_body)))
-                    self.end_headers()
-                    self.wfile.write(err_body)
-                    self.wfile.flush()
-                except Exception:
-                    pass
+                sys.stderr.write(f"[proxy ERROR] {self.command} {self.path}: {exc!r}\n")
+                self.close_connection = True
+                if not headers_sent:
+                    err_body = json.dumps({"error": {"message": f"Proxy error: {exc}"}}).encode("utf-8")
+                    try:
+                        self.send_response(502)
+                        self.send_header("Content-Type", "application/json")
+                        self.send_header("Content-Length", str(len(err_body)))
+                        self.end_headers()
+                        self.wfile.write(err_body)
+                        self.wfile.flush()
+                    except Exception:
+                        pass
             finally:
                 conn.close()
 
