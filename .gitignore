@@ -1,0 +1,22 @@
+# Environments & secrets
+.env
+.venv/
+venv/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Tunnel binaries & model caches
+cloudflared
+models/
+hf_cache/

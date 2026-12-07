@@ -1,0 +1,4 @@
+# Optional: client/chat.py works with Python's standard library alone.
+# Install these if you want to run client/openai_sdk_example.py or pytest.
+openai>=1.50.0
+pytest>=8.0.0

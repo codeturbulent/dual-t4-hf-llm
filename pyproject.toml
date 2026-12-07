@@ -1,0 +1,14 @@
+[project]
+name = "dual-t4-hf-llm"
+version = "0.1.0"
+description = "Run Hugging Face LLMs on 2x NVIDIA T4 (32GB) notebooks and query them from your local PC."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+sdk = ["openai>=1.50.0"]
+dev = ["pytest>=8.0.0"]
+
+[project.scripts]
+t4-chat = "client.chat:main"
